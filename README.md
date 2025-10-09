@@ -5,8 +5,8 @@ Minimal scaffold for a Dash application that will visualize LASSO modelling outp
 **Live preview:** https://understanding-grouped-lasso-a-practical.onrender.com/
 
 ## Project Layout
-- `app.py` – Dash entry point; exposes `server` for Gunicorn.
-- `components/` – Plotly figure builders (currently includes a placeholder).
+- `app.py` – Dash entry point with Dash Bootstrap theme; exposes `server` for Gunicorn.
+- `components/` – Plotly figure builders, plus `plot_outline.py` as a template for new visuals.
 - `src/` – Reserved for data simulation and modelling utilities.
 - `requirements.txt` – Python dependencies for local dev and Render.
 - `Procfile` / `runtime.txt` – Render deployment configuration.
@@ -19,6 +19,11 @@ pip install -r requirements.txt
 python app.py
 ```
 Browse to http://127.0.0.1:8050 to view the placeholder layout.
+
+## Developing New Components
+- Copy the structure in `components/plot_outline.py` when creating new charts.
+- Rename the builder function, add your traces/layout, and export it in `components/__init__.py`.
+- Run `python components/<your_component>.py` to preview figures in isolation while prototyping.
 
 ## Deploying on Render
 1. Push this repository to GitHub.
