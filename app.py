@@ -5,7 +5,7 @@ from __future__ import annotations
 import dash
 from dash import Dash, dcc, html
 
-from components import build_coef_path_figure
+import components
 
 
 app: Dash = dash.Dash(__name__)
@@ -23,11 +23,10 @@ app.layout = html.Div(
             vulputate in quis metus.
             """
         ),
-        dcc.Graph(figure=build_coef_path_figure()),
+        dcc.Graph(figure=components.build_coef_path_figure()),
     ]
 )
 
 
 if __name__ == "__main__":
     app.run(debug=True)
-

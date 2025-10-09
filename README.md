@@ -2,6 +2,8 @@
 
 Minimal scaffold for a Dash application that will visualize LASSO modelling outputs.
 
+**Live preview:** https://understanding-grouped-lasso-a-practical.onrender.com/
+
 ## Project Layout
 - `app.py` – Dash entry point; exposes `server` for Gunicorn.
 - `components/` – Plotly figure builders (currently includes a placeholder).
