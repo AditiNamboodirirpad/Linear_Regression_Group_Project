@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Iterable, Sequence
 
 import numpy as np
-from sklearn.linear_model import Lasso
+from sklearn.linear_model import Lasso, Ridge
 from sklearn.preprocessing import StandardScaler
 
 
@@ -106,6 +106,31 @@ def compute_lasso_path(
     coefs = []
     for lam in lambda_array:
         model = Lasso(alpha=lam, max_iter=max_iter)
+        model.fit(X_scaled, target)
+        coefs.append(model.coef_)
+
+    return lambda_array, np.asarray(coefs)
+
+
+def compute_ridge_path(
+    features: np.ndarray,
+    target: np.ndarray,
+    lambda_values: Iterable[float] | None = None,
+    *,
+    max_iter: int = 10_000,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Fit Ridge regression across a grid of alphas and return coefficients."""
+
+    if lambda_values is None:
+        lambda_values = np.logspace(-3, 1, 50)
+    lambda_array = np.asarray(list(lambda_values))
+
+    scaler = StandardScaler()
+    X_scaled = scaler.fit_transform(features)
+
+    coefs = []
+    for lam in lambda_array:
+        model = Ridge(alpha=lam, max_iter=max_iter)
         model.fit(X_scaled, target)
         coefs.append(model.coef_)
 
