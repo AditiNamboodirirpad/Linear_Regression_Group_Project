@@ -52,7 +52,7 @@ fused_fig = build_fused_lasso(
 )
 
 
-INTRO_MARKDOWN_1 = """# Understanding Grouped Lasso: A Practical Guide
+INTRO_MARKDOWN_1 = r"""# Understanding Grouped Lasso: A Practical Guide
 
 Let us imagine building a model to predict customer behavior. And there are several features like Age, Income, Score, plus categorical variables like Region (North and South) and Job Type (Manager, Engineer, Sales).
 
@@ -154,20 +154,21 @@ $$
 """
 
 
-INTRO_MARKDOWN_2 = """ ## Extending the Idea: Elastic Net and Fused LASSO
+INTRO_MARKDOWN_2 = r"""## Elastic Net and Fused LASSO: Filling the Gaps
 
-We have seen how **LASSO** can shrink coefficients to zero, and how **Grouped LASSO** forces 
-whole feature groups to stay or drop together.  
-But there are still two important variants that fix different weaknesses — **Elastic Net** and **Fused LASSO**.
+Grouped LASSO keeps dummy-variable blocks intact, but two other regularizers cover situations that show up just as often. Let us walk through them the same way we did for LASSO and grouped LASSO.
 
----
+### Elastic Net: When Predictors Move Together
 
-### Elastic Net: Balancing L1 and L2 Penalties
+Imagine a retention model built on customer engagement signals. We track:
 
-While LASSO (L1) tends to select a small subset of features, it can behave *unstably* when predictors are highly correlated.  
-In contrast, **Ridge Regression** (L2) keeps all coefficients but shrinks them smoothly.
+- email_opens – how many marketing emails each customer opened last month  
+- push_opens – how many push notifications they tapped  
+- site_visits – how many times they returned to the site
 
-Elastic Net combines both ideas:
+All three columns measure “engagement,” so their coefficients tend to move together. Classic LASSO insists on picking winners and losers. In one run it keeps `email_opens` and drops the rest; in another run it keeps `site_visits`. The model becomes hard to explain, and tiny data changes swing the selected features.
+
+Elastic Net mixes in an L2 (ridge-style) penalty so correlated predictors can stay in the model together:
 
 $$
 \\min_{\\beta} \\Bigg[
@@ -180,20 +181,23 @@ $$
 $$
 
 Here:
-- The L1 term (λ_1) encourages sparsity (like LASSO).
-- The L2 term (λ_2) stabilizes correlated predictors.
 
-**Interpretation:**  
-Elastic Net can include correlated features together (where LASSO might pick only one).  
-It is widely used in genomics, finance, and text analysis where predictors often overlap.
+- λ₁ controls the familiar L1 penalty that can zero out coefficients.  
+- λ₂ controls the L2 term that shrinks groups of correlated predictors together.  
+- When λ₂ > 0, the optimization is less sensitive to which engagement feature survives; they all share the shrinkage.
 
----
+How it helps:
 
-### Fused LASSO: Encouraging Smoothness Between Neighbors
+- More stable selections when predictors are collinear (finance factors, marketing channels, gene expression panels).  
+- Coefficients on related variables shrink proportionally, so the story to stakeholders is clearer: “Engagement matters, and these channels each carry part of the effect” rather than “email suddenly stops mattering.”
 
-Imagine your predictors are *ordered* (like time, position, or signal index).  
-We might want coefficients to change *gradually* rather than jump around.  
-That is where **Fused LASSO** helps.
+In the Elastic Net slider above, increasing λ dampens the engagement trio together. You will still see bars for all three signals—just smaller—while plain LASSO might leave one lonely bar.
+
+### Fused LASSO: When Features Belong on a Line
+
+Now picture a pipeline monitored at ten equally spaced checkpoints. Each checkpoint records the temperature every hour. If insulation is healthy, neighbouring readings stay close; if a section fails, the temperature jumps abruptly. Regular LASSO treats those checkpoints as unrelated columns, so the estimated coefficients bounce up and down even when the physical system should be smooth.
+
+Fused LASSO keeps the sparsity-inducing L1 term and adds a penalty for differences between consecutive coefficients:
 
 $$
 \\min_{\\beta} \\Bigg[
@@ -205,30 +209,19 @@ $$
 \\Bigg]
 $$
 
-The first penalty term (\\(\\lambda_1\\)) acts like LASSO (sparsity).  
-The second (\\(\\lambda_2\\)) fuses adjacent coefficients, making them equal when possible.
+Breaking down the pieces:
 
-**Interpretation:**  
-- Ideal for **signal denoising**, **trend detection**, or **genomic sequence data**.  
-- Produces *piecewise-constant* coefficient paths — neighboring features often share the same estimated value.
+- λ₁ plays the same role as in LASSO: it can zero out entire stretches of coefficients.  
+- The second penalty forces neighbouring coefficients to stay close unless there is overwhelming evidence they differ.  
+- The solution ends up **piecewise constant**—flat sections that represent stable behaviour, with a few sharp steps that mark real changes.
 
----
+Where it shines:
 
-### Summary of All Four Methods
+- Time-series features (hourly load, daily sensor readings, gene activation along a chromosome).  
+- Spatial grids where coefficients should vary smoothly.  
+- Any modelling problem where “what happens next to this feature?” matters as much as the feature itself.
 
-| Method | Penalty Type | What It Does Best |
-|--------|---------------|------------------|
-| Linear Regression | None | Fits all coefficients freely; can overfit |
-| LASSO | L1 | Feature selection — sets some coefficients to 0 |
-| Grouped LASSO | L1 + L2 by group | Keeps or removes whole groups of variables |
-| Elastic Net | L1 + L2 combined | Handles correlated predictors better |
-| Fused LASSO | L1 + Difference penalty | Encourages neighboring coefficients to be similar |
-
-Together, these techniques show how **regularization is more than “shrinking”** —  
-it is about adding *structure* and *interpretability* to models.
-
-
-
+Watch the Fused LASSO slider: as λ increases, neighbouring bars fall into clean plateaus. Only a handful of jumps remain, making it easy to spot segments that deserve a closer look.
 """
 
 
