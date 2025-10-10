@@ -27,7 +27,7 @@ coef_path_figure = components.build_coef_path_figure(
     default_simulation.groups,
 )
 
-INTRO_MARKDOWN = """# Understanding Grouped Lasso: A Practical Guide
+INTRO_MARKDOWN_1 = """# Understanding Grouped Lasso: A Practical Guide
 
 Let us imagine building a model to predict customer behavior. And there are several features like Age, Income, Score, plus categorical variables like Region (North and South) and Job Type (Manager, Engineer, Sales).
 
@@ -127,9 +127,24 @@ $$
 \\Bigg]
 $$
 
+Dataset Information:
+- Samples: 200
+- Features: 8 (3 continuous + 5 dummy variables)
+
+Feature Groups:
+- Continuous features: 'Age', 'Income', 'Score'
+- Region dummies (group): 'Region_North', 'Region_South'
+- Job Type dummies (group): 'Job_Manager', 'Job_Engineer', 'Job_Sales'
+
+True non-zero coefficients: 8
+
+Move the slider to see how regularization affects coefficient selection!
+Notice how Grouped Lasso drops Region and Job Type dummy variables together as groups.
+
+"""
 
 
-## Extending the Idea: Elastic Net and Fused LASSO
+INTRO_MARKDOWN_2 = """## Extending the Idea: Elastic Net and Fused LASSO
 
 We have seen how **LASSO** can shrink coefficients to zero, and how **Grouped LASSO** forces 
 whole feature groups to stay or drop together.  
@@ -212,7 +227,7 @@ app.layout = dbc.Container(
         dbc.Card(
             dbc.CardBody(
                 dcc.Markdown(
-                    INTRO_MARKDOWN,
+                    INTRO_MARKDOWN_1,
                     mathjax=True,
                     style={"color": "#ffffff"},
                 )
@@ -230,6 +245,17 @@ app.layout = dbc.Container(
             className="shadow-sm border-0",
             style={"backgroundColor": "#2a303a"},
         ),
+        dbc.Card(
+            dbc.CardBody(
+                dcc.Markdown(
+                    INTRO_MARKDOWN_2,
+                    mathjax=True,
+                    style={"color": "#ffffff"},
+                )
+            ),
+            className="mb-4 shadow-sm border-0",
+            style={"backgroundColor": "#2a303a"},
+        ),  
     ],
     style={
         "maxWidth": "960px",
