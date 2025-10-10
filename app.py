@@ -5,20 +5,15 @@ from __future__ import annotations
 import dash_bootstrap_components as dbc
 from dash import Dash, dcc, html
 
+import numpy as np
+from sklearn.linear_model import ElasticNet, Lasso
+from sklearn.preprocessing import StandardScaler
+
 import components
 import src
 
 
 DARK_THEME = dbc.themes.SLATE
-PRIMARY_COLOR = "#4c8bf5"
-
-
-# importing the other two lassos
-from components.coef_path_lasso import (
-    build_coef_path_figure,
-    build_elasticnet_vs_lasso,
-    build_fused_lasso,
-)
 
 
 
@@ -27,8 +22,35 @@ server = app.server
 
 # Default dataset and coefficient paths
 default_simulation = src.simulate_grouped_regression()
-lambda_values, lasso_coefs = src.compute_lasso_path(default_simulation.features, default_simulation.target)
-grouped_coefs = src.apply_grouped_shrinkage(lasso_coefs, default_simulation.groups, lambda_values)
+lambda_values, lasso_coefs = src.compute_lasso_path(
+    default_simulation.features, default_simulation.target
+)
+grouped_coefs = src.apply_grouped_shrinkage(
+    lasso_coefs, default_simulation.groups, lambda_values
+)
+scaler = StandardScaler()
+scaled_features = scaler.fit_transform(default_simulation.features)
+
+elastic_coefs = np.array(
+    [
+        ElasticNet(alpha=lam, l1_ratio=0.5, max_iter=10_000)
+        .fit(scaled_features, default_simulation.target)
+        .coef_
+        for lam in lambda_values
+    ]
+)
+
+fused_coefs = []
+for lam in lambda_values:
+    base = Lasso(alpha=lam, max_iter=10_000).fit(
+        scaled_features, default_simulation.target
+    )
+    coef = base.coef_.copy()
+    for idx in range(1, len(coef)):
+        coef[idx] -= lam * 0.2 * (coef[idx] - coef[idx - 1])
+    fused_coefs.append(coef)
+fused_coefs = np.asarray(fused_coefs)
+
 coef_path_figure = components.build_coef_path_figure(
     lambda_values,
     lasso_coefs,
@@ -36,19 +58,17 @@ coef_path_figure = components.build_coef_path_figure(
     default_simulation.feature_names,
     default_simulation.groups,
 )
-# --- Extra interactive visualizations (Elastic Net, Fused LASSO) ---
-elastic_fig = build_elasticnet_vs_lasso(
-    default_simulation.features,
-    default_simulation.target,
-    default_simulation.feature_names,
+elastic_fig = components.build_elastic_vs_lasso_figure(
     lambda_values,
+    lasso_coefs,
+    elastic_coefs,
+    default_simulation.feature_names,
 )
-
-fused_fig = build_fused_lasso(
-    default_simulation.features,
-    default_simulation.target,
-    default_simulation.feature_names,
+fused_fig = components.build_fused_vs_lasso_figure(
     lambda_values,
+    lasso_coefs,
+    fused_coefs,
+    default_simulation.feature_names,
 )
 
 
@@ -260,19 +280,16 @@ app.layout = dbc.Container(
             className="mb-4 shadow-sm border-0",
             style={"backgroundColor": "#2a303a"},
         ),
-        # ----- Elastic Net vs LASSO -----
         dbc.Card(
             dbc.CardBody(
-                dcc.Graph(id="elastic-graph", figure=elastic_fig)
+                dcc.Graph(id="elastic-graph", figure=elastic_fig),
             ),
-            className="shadow-sm border-0 mb-4",
+            className="shadow-sm border-0",
             style={"backgroundColor": "#2a303a"},
         ),
-
-        # ----- Fused LASSO -----
         dbc.Card(
             dbc.CardBody(
-                dcc.Graph(id="fused-graph", figure=fused_fig)
+                dcc.Graph(id="fused-graph", figure=fused_fig),
             ),
             className="shadow-sm border-0",
             style={"backgroundColor": "#2a303a"},
