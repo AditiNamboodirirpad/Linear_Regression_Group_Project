@@ -82,149 +82,206 @@ fused_fig = components.build_fused_vs_lasso_figure(
 INTRO_MARKDOWN_1 = r"""
 # Why Regularization Matters
 
-When we build models with lots of features, not all of them truly help.  
-Some add noise or overlap with existing information.  
-If we include everything, the model can memorize training data instead of learning real patterns.
+When we build models with lots of features not all of them truly help, some add noise, others overlap with information we already have. If we include everything the model can start memorizing the training data instead of learning real patterns, which makes it perform poorly on new data.
 
-**Regularization** adds a penalty for relying too much on any one feature.  
-It simplifies the model, reduces overfitting, and makes predictions more reliable.
+**Regularization** helps prevent that. It adds a small penalty to the model for relying too heavily on any one feature. This keeps things simple, balanced, and more reliable when predicting unseen data.
 
 ---
 
-## Understanding Grouped LASSO
+## Understanding Grouped LASSO: A Practical Guide
 
-Suppose we predict customer behaviour using features like `Age`, `Income`, `Score`, and categorical variables such as `Region` and `Job Type`.
+Let us imagine building a model to predict customer behavior. And there are several features like Age, Income, Score, plus categorical variables like Region (North and South) and Job Type (Manager, Engineer, Sales). 
 
-**Classic LASSO** might keep `Region_North` but drop `Region_South`, or pick random dummy variables from `Job_Manager`, `Job_Engineer`, and `Job_Sales`.  
-This creates inconsistent models that don’t make conceptual sense.
+Classic **LASSO** applies a penalty that forces some regression coefficients to become exactly zero. And sometimes it picks individual features. For example, when dealing with dummy variables, it might keep Region_North but drop Region_South, or include Job_Manager while excluding Job_Engineer and Job_Sales. That's often messy because these dummy variables belong together as a group representing a single categorical feature.
 
-**Grouped LASSO** fixes this:  
-it keeps or removes *entire groups* of related dummy variables together.
+**Grouped LASSO** fixes this. It's a type of regularized regression that either keeps or removes entire groups of related variables at once and improves interpretability.
 
-### The Idea
+Let's see how this works from the beginning.
+
+
+## Starting Point: Basic Linear Regression
+
+For the above example let us create the regression equation:
 
 $$
-\min_{\beta}
-\Bigg[
-\text{prediction error}
-\;+\;
-\lambda \sum_{g=1}^{G} w_g \, \|\beta_g\|_2
-\Bigg]
+y = \beta_0 + \beta_1(\text{Age}) + \beta_2(\text{Income}) + \beta_3(\text{Score}) + \dots + \epsilon
 $$
 
-Each group $g$ (like all dummy variables for "Job Type") either stays or is removed as a whole.
+Each β (beta) tells us how much the outcome changes when that feature increases by one unit, holding everything else constant. 
+
+Simple Linear Regression just tries to fit the data as closely as possible. Every single feature stays in the model, it does not automatically drop unhelpful predictors even if they don't contribute to the model. When we use categorical variables like Region and Job Type, which creates multiple dummy variables, the model can become:
+
+- Overfitted: It performs better on training data and does poorly on test data.
+- Messy: The model becomes hard to interpret with too many noisy coefficients.
+
+We need a way to automatically select only the most important features.
+
+## The Solution: Grouped LASSO
+
+Grouped LASSO changes the penalty to work on entire categorical predictor variable:
+
+$$
+\min_{\beta} \Bigg[\, \text{prediction error} \;+\; 
+\lambda \sum_{g=1}^{G} w_{g}\,\|\beta_{g}\|_{2} \,\Bigg]
+$$
+
+Here either all variables in a group stay, or the entire group's coefficients shrink to zero.
+
+For the customer behavior model:
+- If Region matters, Grouped LASSO keeps both Region_North and Region_South
+- If Job Type matters, it keeps all three: Job_Manager, Job_Engineer, and Job_Sales
+- If a feature group isn't helpful, the whole block drops at once
+
+Breaking down the formula:
+- λ controls regularization strength (higher λ = more aggressive dropping)
+- w_g is a weight (√(group size)), to account for different group sizes
+- The penalty uses L2 norm within each group and L1 norm across groups
+
+This means that if one variable in a group tries to have a large effect, the whole group shares the penalty i.e. groups “compete” with each other to be in the model, but the variables within each group “work together” instead of fighting against one another.
 
 ---
 
-### Benefits
+## How it helps
 
-- Keeps business logic intact — e.g., “Does Job Type matter?” instead of “Does Job_Manager matter?”
-- Reduces noise by focusing on entire feature groups.
-- Improves interpretability and generalization.
+- Can clearly say Region matters or Region doesn't matter instead of Region_North matters but Region_South doesn't.
+- It helps improve generalization because the model focuses on entire groups of information instead of random noise.
 
----
 
-### The Math
+
+## The Full Mathematical Picture
+
+
 
 **Standard Regression:**
-
 $$
 y = X\beta + \epsilon
 $$
 
 **LASSO:**
-
 $$
-\min_{\beta}
-\Bigg[
-\frac{1}{2n}\|y - X\beta\|_2^2
-+\lambda \sum_{j=1}^p |\beta_j|
+\min_{\beta} \Bigg[
+\frac{1}{2n} \, \|y - X\beta\|_{2}^{2}
+\;+\;
+\lambda \sum_{j=1}^{p} |\beta_{j}|
 \Bigg]
 $$
 
-**Grouped LASSO:**
-
+**Grouped LASSO** (with features divided into G groups):
 $$
-\min_{\beta}
-\Bigg[
-\frac{1}{2n}\|y - X\beta\|_2^2
-+\lambda \sum_{g=1}^{G} w_g \|\beta_g\|_2
+\min_{\beta} \Bigg[
+\frac{1}{2n} \, \|y - X\beta\|_{2}^{2}
+\;+\;
+\lambda \sum_{g=1}^{G} w_{g} \, \|\beta_{g}\|_{2}
 \Bigg]
 $$
+
 """
 
-INTRO_MARKDOWN_2 = rf"""
-## Extending the Idea: Elastic Net and Fused LASSO
+INTRO_MARKDOWN_2 = r"""
+## A Quick Detour: Understanding Ridge Regression
 
-We saw how **LASSO** shrinks coefficients to zero, and how **Grouped LASSO** forces whole predictor groups to stay or drop together.  
-But there are still two more important variants of regularization that fix different weaknesses — **Elastic Net** and **Fused LASSO**.
+Ridge Regression (L2 Regularization) also punishes large coefficients but instead of using absolute values like LASSO did, it squares them:
 
+$$
+\min_{\beta} \Bigg[\, \text{prediction error} \;+\; \lambda \sum_{j=1}^{p} \beta_{j}^{2} \,\Bigg]
+$$
+
+- Again, λ term dislikes large coefficients.  
+- But unlike LASSO, Ridge never sets coefficients to zero.  
+- Instead, what it does is shrink them toward smaller values and spread influence across all predictors.
+
+So, for our customer behavior model, if both Age and Income are important but somewhat correlated, Ridge will keep both but make their effects smaller.
+
+This makes Ridge useful when:
+- There are many correlated features.  
+- Stable predictions are preferred over feature selection.
+
+However, Ridge keeps all predictors and will **never** set any coefficient to zero.  
+That means it doesn’t simplify the model — it only stabilizes it.
+
+Where **LASSO** falls short is that it zeroes out coefficients — great for feature selection,  
+but when predictors are highly correlated (like Age and Income), it randomly drops one even if it’s informative.  
+This makes the model unstable.
+
+So what if we want both stability *and* selection?
+
+#### The Solution: Elastic Net, Balancing L1 and L2 Penalties
+
+Elastic Net combines the strengths of both LASSO (l1) and Ridge Regression (L2), balancing feature selection and stability. Here you can see it has an absolute term and a squared term.
+
+$$
+\min_{\beta} \Bigg[
+\, \text{prediction error}
+\;+\;
+\lambda_1 \sum_{j=1}^{p} |\beta_{j}|
+\;+\;
+\lambda_2 \sum_{j=1}^{p} \beta_{j}^{2}
+\,\Bigg]
+$$
+
+
+For our customer behavior model with Age, Income, Score, Region, and Job Type:
+
+- LASSO (L1) might sometimes keep Age but drop Income if they are correlated.
+- Ridge (L2) would keep both but make their effects smaller.
+- Elastic Net does both, it keeps correlated variables together but still shrinks or removes unhelpful ones.
+
+Breaking down the formula:
+
+- λ₁ controls the LASSO part (feature selection).
+- λ₂ controls the Ridge part (stabilizing correlated predictors).
+ 
+What this means is that when two predictors like Age and Income share the same information, Elastic Net doesn’t randomly drop one of them ,instead it lets both stay but with smaller and more stable coefficients.
+
+It is widely used in genomics, finance, and text analysis where predictors often overlap.
 ---
 
-### Ridge Regression (L2 Regularization)
+## The Need for Fused LASSO
 
-Ridge penalizes **squared** coefficients:
+We saw how LASSO and Elastic Net can handle redundant or correlated predictors by shrinking or dropping them.
+But what if our predictors are ordered, like Age, time periods, or spatial locations. We expect their effects to change smoothly rather than jump around!
 
-$$
-\min_{{\beta}}
-\Bigg[
-\text{{prediction error}}
-+\lambda \sum_{{j=1}}^{{p}} \beta_j^2
-\Bigg]
-$$
+For example again in our customer behavior model, suppose we split Age into groups:
 
-- Keeps correlated predictors (like Age & Income) together  
-- Shrinks their effects but never sets them exactly to zero  
-- Produces stable models but doesn’t simplify feature selection  
+- 20–30
+- 30–40
+- 40–50
+- 50–60
 
-So Ridge provides **stability** but not **sparsity** — all coefficients stay in the model, just smaller.
+As customers age their spending usually shifts little by little not with sudden jumps from one age group to the next.
 
----
+LASSO and Elastic Net treat each variable independently so their coefficients can jump randomly from one age group to another even when the groups are next to each other.
 
-### The Solution: Elastic Net — Balancing L1 and L2 Penalties
+That’s where Fused LASSO comes in!
 
-Elastic Net combines the strengths of **LASSO (L1)** and **Ridge (L2)**:
-
-$$
-\min_{{\beta}}
-\Bigg[
-\text{{prediction error}}
-+\lambda_1 \sum_{{j=1}}^{{p}} |\beta_j|
-+\lambda_2 \sum_{{j=1}}^{{p}} \beta_j^2
-\Bigg]
-$$
-
-- **LASSO** drops unimportant predictors (feature selection)  
-- **Ridge** stabilizes correlated predictors (grouped shrinkage)  
-- Together, Elastic Net keeps correlated features with smaller, more consistent coefficients  
-
-#### Example:
-For correlated predictors like *Age*, *Income*, and *Score*, Elastic Net avoids randomly dropping one (as LASSO might) and instead keeps them together — ensuring more stable results across datasets.
-
----
+It not only performs feature selection like how LASSO does but also penalizes large jumps between neighboring coefficients. This makes sure there is a smooth transition across ordered predictors.
 
 ### The Solution: Fused LASSO
 
-When predictors are ordered (e.g., age groups, time periods, spatial locations), we expect their coefficients to vary *smoothly*.
+As we said before, Fused LASSO combines two ideas:
 
-**Fused LASSO** adds a **difference penalty** between neighbouring coefficients:
+- Feature selection like LASSO —> by shrinking some coefficients to zero.
+- Smoothness —> by penalizing large jumps between neighboring coefficients.
 
 $$
-\min_{{\beta}}
-\Bigg[
-\text{{prediction error}}
-+\lambda_1 \sum_{{j=1}}^{{p}} |\beta_j|
-+\lambda_2 \sum_{{j=2}}^{{p}} |\beta_j - \beta_{{j-1}}|
+\min_{\beta} \Bigg[
+\text{prediction error}
+\;+\;
+\lambda_1 \sum_{j=1}^{p} |\beta_{j}|
+\;+\;
+\lambda_2 \sum_{j=2}^{p} |\beta_{j} - \beta_{j-1}|
 \Bigg]
 $$
 
-This enforces smooth transitions while still performing variable selection.
+For our Age example:
+- If neighboring age groups behave similarly (30–40 and 40–50), Fused LASSO will give them almost the same coefficient.
+- Only when a group actually behaves differently,for example customers over 60, it will allow a clear change.
 
-- $\lambda_1$ removes unimportant features.  
-- $\lambda_2$ keeps neighbouring coefficients close together when their effects are similar.  
-- The result is **piecewise-smooth** behavior — stable regions with sharp changes only where truly necessary.
+Breaking down the formula:
+- λ₁ -> removes features that don’t add much value to the model.
+- λ₂ -> keeps neighboring coefficients close together when their effects are similar. This makes the changes between them smoother.
 
----
+
 
 ### Summary of All Four Methods
 
