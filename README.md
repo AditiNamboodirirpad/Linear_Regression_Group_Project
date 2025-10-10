@@ -1,8 +1,8 @@
-# LASSO Dash App (Scaffold)
+# Grouped Lasso Dash App
 
-Minimal scaffold for a Dash application that will visualize LASSO modelling outputs.
+Interactive Dash app demonstrating Lasso vs. grouped-Lasso behaviour with synthetic data.
 
-**Live preview:** https://understanding-grouped-lasso-a-practical.onrender.com/
+**Live app:** https://understanding-grouped-lasso-a-practical.onrender.com/
 
 ## Project Layout
 - `app.py` – Dash entry point with Dash Bootstrap theme; exposes `server` for Gunicorn.
@@ -18,10 +18,10 @@ source .venv/bin/activate
 pip install -r requirements.txt
 python app.py
 ```
-Browse to http://127.0.0.1:8050 to view the placeholder layout.
+Browse to http://127.0.0.1:8050 to explore the grouped-Lasso dashboard locally.
 
 ## Developing New Components
-- Copy the structure in `components/plot_outline.py` when creating new charts.
+- Use `components/plot_outline.py` as the starting point for new visuals.
 - Rename the builder function, add your traces/layout, and export it in `components/__init__.py`.
 - Run `python components/<your_component>.py` to preview figures in isolation while prototyping.
 
