@@ -8,8 +8,18 @@ from dash import Dash, dcc, html
 import components
 import src
 
+
 DARK_THEME = dbc.themes.SLATE
 PRIMARY_COLOR = "#4c8bf5"
+
+
+# importing the other two lassos
+from components.coef_path_lasso import (
+    build_coef_path_figure,
+    build_elasticnet_vs_lasso,
+    build_fused_lasso,
+)
+
 
 
 app: Dash = Dash(__name__, external_stylesheets=[DARK_THEME])
@@ -26,6 +36,21 @@ coef_path_figure = components.build_coef_path_figure(
     default_simulation.feature_names,
     default_simulation.groups,
 )
+# --- Extra interactive visualizations (Elastic Net, Fused LASSO) ---
+elastic_fig = build_elasticnet_vs_lasso(
+    default_simulation.features,
+    default_simulation.target,
+    default_simulation.feature_names,
+    lambda_values,
+)
+
+fused_fig = build_fused_lasso(
+    default_simulation.features,
+    default_simulation.target,
+    default_simulation.feature_names,
+    lambda_values,
+)
+
 
 INTRO_MARKDOWN = """# Understanding Grouped Lasso: A Practical Guide
 
@@ -220,12 +245,30 @@ app.layout = dbc.Container(
             className="mb-4 shadow-sm border-0",
             style={"backgroundColor": "#2a303a"},
         ),
+        
         dbc.Card(
             dbc.CardBody(
                 dcc.Graph(
                     id="simulation-graph",
                     figure=coef_path_figure,
                 )
+            ),
+            className="shadow-sm border-0",
+            style={"backgroundColor": "#2a303a"},
+        ),
+        # ----- Elastic Net vs LASSO -----
+        dbc.Card(
+            dbc.CardBody(
+                dcc.Graph(id="elastic-graph", figure=elastic_fig)
+            ),
+            className="shadow-sm border-0 mb-4",
+            style={"backgroundColor": "#2a303a"},
+        ),
+
+        # ----- Fused LASSO -----
+        dbc.Card(
+            dbc.CardBody(
+                dcc.Graph(id="fused-graph", figure=fused_fig)
             ),
             className="shadow-sm border-0",
             style={"backgroundColor": "#2a303a"},
@@ -244,6 +287,8 @@ app.layout = dbc.Container(
     },
     fluid=True,
 )
+
+
 
 
 if __name__ == "__main__":
