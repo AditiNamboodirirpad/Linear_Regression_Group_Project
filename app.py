@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dash_bootstrap_components as dbc
-from dash import Dash, dcc, html
+from dash import Dash, dcc
 
 import numpy as np
 from sklearn.linear_model import ElasticNet, Lasso
@@ -13,14 +13,17 @@ import components
 import src
 
 
+# ===== Theme =====
 DARK_THEME = dbc.themes.SLATE
+PRIMARY_COLOR = "#4c8bf5"   # fixed color — don't import from components
 
 
-
+# ===== App setup =====
 app: Dash = Dash(__name__, external_stylesheets=[DARK_THEME])
 server = app.server
 
-# Default dataset and coefficient paths
+
+# ===== Data simulation and coefficient paths =====
 default_simulation = src.simulate_grouped_regression()
 lambda_values, lasso_coefs = src.compute_lasso_path(
     default_simulation.features, default_simulation.target
@@ -28,17 +31,16 @@ lambda_values, lasso_coefs = src.compute_lasso_path(
 grouped_coefs = src.apply_grouped_shrinkage(
     lasso_coefs, default_simulation.groups, lambda_values
 )
+
 scaler = StandardScaler()
 scaled_features = scaler.fit_transform(default_simulation.features)
 
-elastic_coefs = np.array(
-    [
-        ElasticNet(alpha=lam, l1_ratio=0.5, max_iter=10_000)
-        .fit(scaled_features, default_simulation.target)
-        .coef_
-        for lam in lambda_values
-    ]
-)
+elastic_coefs = np.array([
+    ElasticNet(alpha=lam, l1_ratio=0.5, max_iter=10_000)
+    .fit(scaled_features, default_simulation.target)
+    .coef_
+    for lam in lambda_values
+])
 
 fused_coefs = []
 for lam in lambda_values:
@@ -51,6 +53,8 @@ for lam in lambda_values:
     fused_coefs.append(coef)
 fused_coefs = np.asarray(fused_coefs)
 
+
+# ===== Build figures =====
 coef_path_figure = components.build_coef_path_figure(
     lambda_values,
     lasso_coefs,
@@ -58,12 +62,14 @@ coef_path_figure = components.build_coef_path_figure(
     default_simulation.feature_names,
     default_simulation.groups,
 )
+
 elastic_fig = components.build_elastic_vs_lasso_figure(
     lambda_values,
     lasso_coefs,
     elastic_coefs,
     default_simulation.feature_names,
 )
+
 fused_fig = components.build_fused_vs_lasso_figure(
     lambda_values,
     lasso_coefs,
@@ -72,179 +78,209 @@ fused_fig = components.build_fused_vs_lasso_figure(
 )
 
 
-INTRO_MARKDOWN_1 = r"""# Understanding Grouped Lasso: A Practical Guide
+# ===== Markdown sections =====
+INTRO_MARKDOWN_1 = r"""
+# Why Regularization Matters
 
-Let us imagine building a model to predict customer behavior. And there are several features like Age, Income, Score, plus categorical variables like Region (North and South) and Job Type (Manager, Engineer, Sales).
+When we build models with lots of features, not all of them truly help.  
+Some add noise or overlap with existing information.  
+If we include everything, the model can memorize training data instead of learning real patterns.
 
-Classic Lasso applies a penalty that forces some regression coefficients to become exactly zero. And sometimes it picks individual features. For example, when dealing with dummy variables, it might keep Region_North but drop Region_South, or include Job_Manager while excluding Job_Engineer and Job_Sales. That's often messy because these dummy variables belong together as a group representing a single categorical feature.
+**Regularization** adds a penalty for relying too much on any one feature.  
+It simplifies the model, reduces overfitting, and makes predictions more reliable.
 
-**Grouped Lasso** fixes this. It's a type of regularized regression that either keeps or removes entire groups of related variables at once and improves interpretability.
+---
 
-Let's see how this works from the beginning.
+## Understanding Grouped LASSO
 
-### Starting Point: Basic Linear Regression
+Suppose we predict customer behaviour using features like `Age`, `Income`, `Score`, and categorical variables such as `Region` and `Job Type`.
 
-For the above example let us create the regression equation:
+**Classic LASSO** might keep `Region_North` but drop `Region_South`, or pick random dummy variables from `Job_Manager`, `Job_Engineer`, and `Job_Sales`.  
+This creates inconsistent models that don’t make conceptual sense.
 
-$$
-y = \\beta_0 + \\beta_1(\\text{Age}) + \\beta_2(\\text{Income}) + \\beta_3(\\text{Score}) + \\dots + \\epsilon
-$$
+**Grouped LASSO** fixes this:  
+it keeps or removes *entire groups* of related dummy variables together.
 
-Each β (beta) tells us how much the outcome changes when that feature increases by one unit, holding everything else constant.
-
-Simple Linear Regression just tries to fit the data as closely as possible. Every single feature stays in the model, it does not automatically drop unhelpful predictors even if they don't contribute to the model. When we use categorical variables like Region and Job Type, which creates multiple dummy variables, the model can become:
-
-- Overfitted: It performs better on training data and does poorly on test data.
-- Messy: The model becomes hard to interpret with too many noisy coefficients.
-
-We need a way to automatically select only the most important features.
-
-### Enter Lasso: Automatic Feature Selection
-
-**Lasso (Least Absolute Shrinkage and Selection Operator)** adds a penalty on coefficient size:
+### The Idea
 
 $$
-\\min_{\\beta} \\Bigg[\, \\text{prediction error} \;+\; \\lambda \\sum_{j=1}^{p} |\\beta_{j}| \\,\\Bigg]
+\min_{\beta}
+\Bigg[
+\text{prediction error}
+\;+\;
+\lambda \sum_{g=1}^{G} w_g \, \|\beta_g\|_2
+\Bigg]
 $$
 
-- The penalty term λ dislikes large coefficients.
-- As λ increases, some coefficients shrink all the way to zero.
-- A coefficient at zero means that predictor gets removed from the model.
+Each group $g$ (like all dummy variables for "Job Type") either stays or is removed as a whole.
 
-Lasso doesn't just fit the data like in SLR. It automatically drops unhelpful predictors.
+---
 
-But there's a problem. After encoding the Job Type into dummy variables: Job_Manager, Job_Engineer, Job_Sales. All three tells us the same thing: What the job type is.
+### Benefits
 
-Regular Lasso might keep couple of the dummy variables and drop couple of them. Eg: Keep Job_Manager, drop Job_Engineer, and keep Job_Sales. This becomes confusing. We are sort of using job information but not in a logical way. Either all job types matter as a whole or it doesn't. Cherry-picking individual dummy variables doesn't make conceptual sense.
+- Keeps business logic intact — e.g., “Does Job Type matter?” instead of “Does Job_Manager matter?”
+- Reduces noise by focusing on entire feature groups.
+- Improves interpretability and generalization.
 
-### The Solution: Grouped Lasso
+---
 
-Grouped Lasso changes the penalty to work on entire categorical predictor variable:
-
-$$
-\\min_{\\beta} \\Bigg[\, \\text{prediction error} \;+\;
-\\lambda \\sum_{g=1}^{G} w_{g}\\,\\|\\beta_{g}\\|_{2} \\,\\Bigg]
-$$
-
-Here either all variables in a group stay, or the entire group's coefficients shrink to zero.
-
-For the customer behavior model:
-- If Region matters, Grouped Lasso keeps both Region_North and Region_South
-- If Job Type matters, it keeps all three: Job_Manager, Job_Engineer, and Job_Sales
-- If a feature group isn't helpful, the whole block drops at once
-
-Breaking down the formula:
-- λ controls regularization strength (higher λ = more aggressive dropping)
-- w_g is a weight (√(group size)), to account for different group sizes
-- The penalty uses L2 norm within each group and L1 norm across groups
-
-This means that if one variable in a group tries to have a large effect, the whole group shares the penalty i.e. groups “compete” with each other to be in the model, but the variables within each group “work together” instead of fighting against one another.
-
-### How it helps
-
-- Can clearly say Region matters or Region doesn't matter instead of Region_North matters but Region_South doesn't.
-- It helps improve generalization because the model focuses on entire groups of information instead of random noise.
-
-## The Full Mathematical Picture
-
-
+### The Math
 
 **Standard Regression:**
+
 $$
-y = X\\beta + \\epsilon
+y = X\beta + \epsilon
 $$
 
-**Lasso:**
+**LASSO:**
+
 $$
-\\min_{\\beta} \\Bigg[
-\\frac{1}{2n} \\, \\|y - X\\beta\\|_{2}^{2}
-\\;+\\;
-\\lambda \\sum_{j=1}^{p} |\\beta_{j}|
-\\Bigg]
+\min_{\beta}
+\Bigg[
+\frac{1}{2n}\|y - X\beta\|_2^2
++\lambda \sum_{j=1}^p |\beta_j|
+\Bigg]
 $$
 
-**Grouped Lasso** (with features divided into G groups):
+**Grouped LASSO:**
+
 $$
-\\min_{\\beta} \\Bigg[
-\\frac{1}{2n} \\, \\|y - X\\beta\\|_{2}^{2}
-\\;+\\;
-\\lambda \\sum_{g=1}^{G} w_{g} \\, \\|\\beta_{g}\\|_{2}
-\\Bigg]
+\min_{\beta}
+\Bigg[
+\frac{1}{2n}\|y - X\beta\|_2^2
++\lambda \sum_{g=1}^{G} w_g \|\beta_g\|_2
+\Bigg]
 $$
 """
 
+INTRO_MARKDOWN_2 = rf"""
+## Extending the Idea: Elastic Net and Fused LASSO
 
-INTRO_MARKDOWN_2 = r"""## Elastic Net and Fused LASSO: Filling the Gaps
+We saw how **LASSO** shrinks coefficients to zero, and how **Grouped LASSO** forces whole predictor groups to stay or drop together.  
+But there are still two more important variants of regularization that fix different weaknesses — **Elastic Net** and **Fused LASSO**.
 
-Grouped LASSO keeps dummy-variable blocks intact, but two other regularizers cover situations that show up just as often. Let us walk through them the same way we did for LASSO and grouped LASSO.
+---
 
-### Elastic Net: When Predictors Move Together
+### Ridge Regression (L2 Regularization)
 
-Imagine a retention model built on customer engagement signals. We track:
-
-- email_opens – how many marketing emails each customer opened last month  
-- push_opens – how many push notifications they tapped  
-- site_visits – how many times they returned to the site
-
-All three columns measure “engagement,” so their coefficients tend to move together. Classic LASSO insists on picking winners and losers. In one run it keeps `email_opens` and drops the rest; in another run it keeps `site_visits`. The model becomes hard to explain, and tiny data changes swing the selected features.
-
-Elastic Net mixes in an L2 (ridge-style) penalty so correlated predictors can stay in the model together:
+Ridge penalizes **squared** coefficients:
 
 $$
-\\min_{\\beta} \\Bigg[
-\\frac{1}{2n} \\|y - X\\beta\\|_{2}^{2}
-\\;+\\;
-\\lambda_1 \\sum_{j=1}^{p} |\\beta_{j}|
-\\;+\\;
-\\lambda_2 \\sum_{j=1}^{p} \\beta_{j}^{2}
-\\Bigg]
+\min_{{\beta}}
+\Bigg[
+\text{{prediction error}}
++\lambda \sum_{{j=1}}^{{p}} \beta_j^2
+\Bigg]
 $$
 
-Here:
+- Keeps correlated predictors (like Age & Income) together  
+- Shrinks their effects but never sets them exactly to zero  
+- Produces stable models but doesn’t simplify feature selection  
 
-- λ₁ controls the familiar L1 penalty that can zero out coefficients.  
-- λ₂ controls the L2 term that shrinks groups of correlated predictors together.  
-- When λ₂ > 0, the optimization is less sensitive to which engagement feature survives; they all share the shrinkage.
+So Ridge provides **stability** but not **sparsity** — all coefficients stay in the model, just smaller.
 
-How it helps:
+---
 
-- More stable selections when predictors are collinear (finance factors, marketing channels, gene expression panels).  
-- Coefficients on related variables shrink proportionally, so the story to stakeholders is clearer: “Engagement matters, and these channels each carry part of the effect” rather than “email suddenly stops mattering.”
+### The Solution: Elastic Net — Balancing L1 and L2 Penalties
 
-In the Elastic Net slider above, increasing λ dampens the engagement trio together. You will still see bars for all three signals—just smaller—while plain LASSO might leave one lonely bar.
-
-### Fused LASSO: When Features Belong on a Line
-
-Now picture a pipeline monitored at ten equally spaced checkpoints. Each checkpoint records the temperature every hour. If insulation is healthy, neighbouring readings stay close; if a section fails, the temperature jumps abruptly. Regular LASSO treats those checkpoints as unrelated columns, so the estimated coefficients bounce up and down even when the physical system should be smooth.
-
-Fused LASSO keeps the sparsity-inducing L1 term and adds a penalty for differences between consecutive coefficients:
+Elastic Net combines the strengths of **LASSO (L1)** and **Ridge (L2)**:
 
 $$
-\\min_{\\beta} \\Bigg[
-\\frac{1}{2n}\\|y - X\\beta\\|_{2}^{2}
-\\;+\\;
-\\lambda_1 \\sum_{j=1}^{p} |\\beta_j|
-\\;+\\;
-\\lambda_2 \\sum_{j=2}^{p} |\\beta_{j} - \\beta_{j-1}|
-\\Bigg]
+\min_{{\beta}}
+\Bigg[
+\text{{prediction error}}
++\lambda_1 \sum_{{j=1}}^{{p}} |\beta_j|
++\lambda_2 \sum_{{j=1}}^{{p}} \beta_j^2
+\Bigg]
 $$
 
-Breaking down the pieces:
+- **LASSO** drops unimportant predictors (feature selection)  
+- **Ridge** stabilizes correlated predictors (grouped shrinkage)  
+- Together, Elastic Net keeps correlated features with smaller, more consistent coefficients  
 
-- λ₁ plays the same role as in LASSO: it can zero out entire stretches of coefficients.  
-- The second penalty forces neighbouring coefficients to stay close unless there is overwhelming evidence they differ.  
-- The solution ends up **piecewise constant**—flat sections that represent stable behaviour, with a few sharp steps that mark real changes.
+#### Example:
+For correlated predictors like *Age*, *Income*, and *Score*, Elastic Net avoids randomly dropping one (as LASSO might) and instead keeps them together — ensuring more stable results across datasets.
 
-Where it shines:
+---
 
-- Time-series features (hourly load, daily sensor readings, gene activation along a chromosome).  
-- Spatial grids where coefficients should vary smoothly.  
-- Any modelling problem where “what happens next to this feature?” matters as much as the feature itself.
+### The Solution: Fused LASSO
 
-Watch the Fused LASSO slider: as λ increases, neighbouring bars fall into clean plateaus. Only a handful of jumps remain, making it easy to spot segments that deserve a closer look.
+When predictors are ordered (e.g., age groups, time periods, spatial locations), we expect their coefficients to vary *smoothly*.
+
+**Fused LASSO** adds a **difference penalty** between neighbouring coefficients:
+
+$$
+\min_{{\beta}}
+\Bigg[
+\text{{prediction error}}
++\lambda_1 \sum_{{j=1}}^{{p}} |\beta_j|
++\lambda_2 \sum_{{j=2}}^{{p}} |\beta_j - \beta_{{j-1}}|
+\Bigg]
+$$
+
+This enforces smooth transitions while still performing variable selection.
+
+- $\lambda_1$ removes unimportant features.  
+- $\lambda_2$ keeps neighbouring coefficients close together when their effects are similar.  
+- The result is **piecewise-smooth** behavior — stable regions with sharp changes only where truly necessary.
+
+---
+
+### Summary of All Four Methods
+
+Each regularization method builds on the previous one:
+
+<table style="width:100%; border-collapse: collapse; border: 1px solid #777;">
+  <tr style="background-color:#2f3640; color:#00aaff;">
+    <th style="border: 1px solid #777; padding: 8px;">Method</th>
+    <th style="border: 1px solid #777; padding: 8px;">Penalty Type</th>
+    <th style="border: 1px solid #777; padding: 8px;">What It Does Best</th>
+  </tr>
+  <tr>
+    <td style="border: 1px solid #777; padding: 8px;">Linear Regression</td>
+    <td style="border: 1px solid #777; padding: 8px;">None</td>
+    <td style="border: 1px solid #777; padding: 8px;">Fits all coefficients freely — prone to overfitting.</td>
+  </tr>
+  <tr>
+    <td style="border: 1px solid #777; padding: 8px;">LASSO</td>
+    <td style="border: 1px solid #777; padding: 8px;">L1</td>
+    <td style="border: 1px solid #777; padding: 8px;">Selects the most important features by shrinking some coefficients to zero.</td>
+  </tr>
+  <tr>
+    <td style="border: 1px solid #777; padding: 8px;">Grouped LASSO</td>
+    <td style="border: 1px solid #777; padding: 8px;">L1 + L2 (by group)</td>
+    <td style="border: 1px solid #777; padding: 8px;">Keeps or removes whole groups of related variables together.</td>
+  </tr>
+  <tr>
+    <td style="border: 1px solid #777; padding: 8px;">Elastic Net</td>
+    <td style="border: 1px solid #777; padding: 8px;">L1 + L2 (combined)</td>
+    <td style="border: 1px solid #777; padding: 8px;">Handles correlated predictors by blending LASSO and Ridge.</td>
+  </tr>
+  <tr>
+    <td style="border: 1px solid #777; padding: 8px;">Fused LASSO</td>
+    <td style="border: 1px solid #777; padding: 8px;">L1 + Difference penalty</td>
+    <td style="border: 1px solid #777; padding: 8px;">Encourages neighboring coefficients to stay similar, creating smoother transitions.</td>
+  </tr>
+</table>
+
+Together, these techniques show that <b>regularization isn’t just about shrinking coefficients</b> —  
+it’s about adding <i>structure</i>, <i>stability</i>, and <i>interpretability</i> to our models.
 """
 
 
+
+DATASET_SUMMARY = r"""
+### Dataset Snapshot
+
+- **Samples:** 200  
+- **Features:** 8 (`Age`, `Income`, `Score`, plus Region and Job Type dummies)  
+- **Groups:** continuous features stand alone; Region (`Region_North`, `Region_South`) form one group; Job Type (`Job_Manager`, `Job_Engineer`, `Job_Sales`) form another  
+- **True signal:** categorical groups share large coefficients  
+- Use the slider in the first figure to see how standard and grouped penalties differ as λ increases
+"""
+
+
+# ===== Layout =====
 app.layout = dbc.Container(
     children=[
         dbc.Card(
@@ -258,39 +294,45 @@ app.layout = dbc.Container(
             className="mb-4 shadow-sm border-0",
             style={"backgroundColor": "#2a303a"},
         ),
-        
+
         dbc.Card(
-            dbc.CardBody(
-                dcc.Graph(
-                    id="simulation-graph",
-                    figure=coef_path_figure,
-                )
-            ),
-            className="shadow-sm border-0",
+            dbc.CardBody(dcc.Graph(id="simulation-graph", figure=coef_path_figure)),
+            className="shadow-sm border-0 mb-4",
             style={"backgroundColor": "#2a303a"},
         ),
+
         dbc.Card(
             dbc.CardBody(
                 dcc.Markdown(
-                    INTRO_MARKDOWN_2,
-                    mathjax=True,
+                    DATASET_SUMMARY,
                     style={"color": "#ffffff"},
                 )
             ),
             className="mb-4 shadow-sm border-0",
             style={"backgroundColor": "#2a303a"},
         ),
+
         dbc.Card(
             dbc.CardBody(
-                dcc.Graph(id="elastic-graph", figure=elastic_fig),
+                dcc.Markdown(
+                    INTRO_MARKDOWN_2,
+                    mathjax=True,
+                    dangerously_allow_html=True,
+                    style={"color": "#ffffff"},
+                )
             ),
-            className="shadow-sm border-0",
+            className="mb-4 shadow-sm border-0",
             style={"backgroundColor": "#2a303a"},
         ),
+
         dbc.Card(
-            dbc.CardBody(
-                dcc.Graph(id="fused-graph", figure=fused_fig),
-            ),
+            dbc.CardBody(dcc.Graph(id="elastic-graph", figure=elastic_fig)),
+            className="shadow-sm border-0 mb-4",
+            style={"backgroundColor": "#2a303a"},
+        ),
+
+        dbc.Card(
+            dbc.CardBody(dcc.Graph(id="fused-graph", figure=fused_fig)),
             className="shadow-sm border-0",
             style={"backgroundColor": "#2a303a"},
         ),
@@ -310,7 +352,6 @@ app.layout = dbc.Container(
 )
 
 
-
-
+# ===== Run App =====
 if __name__ == "__main__":
     app.run(debug=True)
