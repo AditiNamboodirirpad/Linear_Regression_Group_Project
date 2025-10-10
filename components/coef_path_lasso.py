@@ -94,7 +94,7 @@ def make_layout(lambda_values: np.ndarray, feature_labels: Sequence[str], groups
             xref="paper",
             yref="paper",
             x=0.5,
-            y=-0.4,
+            y=-0.5,
             showarrow=False,
             font=dict(size=10),
             align="center",
