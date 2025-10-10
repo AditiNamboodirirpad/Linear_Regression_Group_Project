@@ -126,6 +126,84 @@ $$
 \\lambda \\sum_{g=1}^{G} w_{g} \\, \\|\\beta_{g}\\|_{2}
 \\Bigg]
 $$
+
+
+
+## Extending the Idea: Elastic Net and Fused LASSO
+
+We have seen how **LASSO** can shrink coefficients to zero, and how **Grouped LASSO** forces 
+whole feature groups to stay or drop together.  
+But there are still two important variants that fix different weaknesses — **Elastic Net** and **Fused LASSO**.
+
+---
+
+### Elastic Net: Balancing L1 and L2 Penalties
+
+While LASSO (L1) tends to select a small subset of features, it can behave *unstably* when predictors are highly correlated.  
+In contrast, **Ridge Regression** (L2) keeps all coefficients but shrinks them smoothly.
+
+Elastic Net combines both ideas:
+
+$$
+\\min_{\\beta} \\Bigg[
+\\frac{1}{2n} \\|y - X\\beta\\|_{2}^{2}
+\\;+\\;
+\\lambda_1 \\sum_{j=1}^{p} |\\beta_{j}|
+\\;+\\;
+\\lambda_2 \\sum_{j=1}^{p} \\beta_{j}^{2}
+\\Bigg]
+$$
+
+Here:
+- The L1 term (\\(\\lambda_1\\)) encourages sparsity (like LASSO).
+- The L2 term (\\(\\lambda_2\\)) stabilizes correlated predictors.
+
+**Interpretation:**  
+Elastic Net can include correlated features together (where LASSO might pick only one).  
+It is widely used in genomics, finance, and text analysis where predictors often overlap.
+
+---
+
+### Fused LASSO: Encouraging Smoothness Between Neighbors
+
+Imagine your predictors are *ordered* (like time, position, or signal index).  
+We might want coefficients to change *gradually* rather than jump around.  
+That is where **Fused LASSO** helps.
+
+$$
+\\min_{\\beta} \\Bigg[
+\\frac{1}{2n}\\|y - X\\beta\\|_{2}^{2}
+\\;+\\;
+\\lambda_1 \\sum_{j=1}^{p} |\\beta_j|
+\\;+\\;
+\\lambda_2 \\sum_{j=2}^{p} |\\beta_{j} - \\beta_{j-1}|
+\\Bigg]
+$$
+
+The first penalty term (\\(\\lambda_1\\)) acts like LASSO (sparsity).  
+The second (\\(\\lambda_2\\)) fuses adjacent coefficients, making them equal when possible.
+
+**Interpretation:**  
+- Ideal for **signal denoising**, **trend detection**, or **genomic sequence data**.  
+- Produces *piecewise-constant* coefficient paths — neighboring features often share the same estimated value.
+
+---
+
+### Summary of All Four Methods
+
+| Method | Penalty Type | What It Does Best |
+|--------|---------------|------------------|
+| Linear Regression | None | Fits all coefficients freely; can overfit |
+| LASSO | L1 | Feature selection — sets some coefficients to 0 |
+| Grouped LASSO | L1 + L2 by group | Keeps or removes whole groups of variables |
+| Elastic Net | L1 + L2 combined | Handles correlated predictors better |
+| Fused LASSO | L1 + Difference penalty | Encourages neighboring coefficients to be similar |
+
+Together, these techniques show how **regularization is more than “shrinking”** —  
+it is about adding *structure* and *interpretability* to models.
+
+
+
 """
 
 
