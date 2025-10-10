@@ -52,7 +52,7 @@ fused_fig = build_fused_lasso(
 )
 
 
-INTRO_MARKDOWN = """# Understanding Grouped Lasso: A Practical Guide
+INTRO_MARKDOWN_1 = """# Understanding Grouped Lasso: A Practical Guide
 
 Let us imagine building a model to predict customer behavior. And there are several features like Age, Income, Score, plus categorical variables like Region (North and South) and Job Type (Manager, Engineer, Sales).
 
@@ -151,10 +151,10 @@ $$
 \\lambda \\sum_{g=1}^{G} w_{g} \\, \\|\\beta_{g}\\|_{2}
 \\Bigg]
 $$
+"""
 
 
-
-## Extending the Idea: Elastic Net and Fused LASSO
+INTRO_MARKDOWN_2 = """ ## Extending the Idea: Elastic Net and Fused LASSO
 
 We have seen how **LASSO** can shrink coefficients to zero, and how **Grouped LASSO** forces 
 whole feature groups to stay or drop together.  
@@ -180,8 +180,8 @@ $$
 $$
 
 Here:
-- The L1 term (\\(\\lambda_1\\)) encourages sparsity (like LASSO).
-- The L2 term (\\(\\lambda_2\\)) stabilizes correlated predictors.
+- The L1 term (λ_1) encourages sparsity (like LASSO).
+- The L2 term (λ_2) stabilizes correlated predictors.
 
 **Interpretation:**  
 Elastic Net can include correlated features together (where LASSO might pick only one).  
@@ -237,7 +237,7 @@ app.layout = dbc.Container(
         dbc.Card(
             dbc.CardBody(
                 dcc.Markdown(
-                    INTRO_MARKDOWN,
+                    INTRO_MARKDOWN_1,
                     mathjax=True,
                     style={"color": "#ffffff"},
                 )
@@ -254,6 +254,17 @@ app.layout = dbc.Container(
                 )
             ),
             className="shadow-sm border-0",
+            style={"backgroundColor": "#2a303a"},
+        ),
+        dbc.Card(
+            dbc.CardBody(
+                dcc.Markdown(
+                    INTRO_MARKDOWN_2,
+                    mathjax=True,
+                    style={"color": "#ffffff"},
+                )
+            ),
+            className="mb-4 shadow-sm border-0",
             style={"backgroundColor": "#2a303a"},
         ),
         # ----- Elastic Net vs LASSO -----

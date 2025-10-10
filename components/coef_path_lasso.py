@@ -37,12 +37,13 @@ def build_coef_path_figure(
 
     for idx, lam in enumerate(lambda_array):
         visible = idx == len(lambda_values) // 2
-
+        LASSO_COLOR = "#4c8bf5"
+        GROUPED_COLOR = "#ff7f50" 
         fig.add_trace(
             go.Bar(
                 x=feature_labels,
                 y=lasso_coefs[idx],
-                marker_color=PRIMARY_COLOR,
+                marker_color=LASSO_COLOR,
                 name="Lasso",
                 visible=visible,
             ),
@@ -53,7 +54,7 @@ def build_coef_path_figure(
             go.Bar(
                 x=feature_labels,
                 y=grouped_coefs[idx],
-                marker_color=PRIMARY_COLOR,
+                marker_color=GROUPED_COLOR,
                 name="Grouped Lasso",
                 visible=visible,
             ),
@@ -66,7 +67,7 @@ def build_coef_path_figure(
 
 
 def make_layout(lambda_values: np.ndarray, feature_labels: Sequence[str], groups: Sequence[int] | None) -> go.Figure:
-    fig = make_subplots(rows=1, cols=2, horizontal_spacing=0.12)
+    fig = make_subplots(rows=1, cols=2, horizontal_spacing=0.12,subplot_titles=("LASSO", "Grouped LASSO"))
     fig = fig.update_layout(template="plotly_dark")
     fig = fig.update_layout(
         title=f"λ = {lambda_values[len(lambda_values)//2]:.4f}",
