@@ -353,6 +353,12 @@ DATASET_SUMMARY = r"""
 - Use the slider in the first figure to see how standard and grouped penalties differ as λ increases
 """
 
+REFERENCES = r"""
+### References
+1. Yuan & Lin (2006), “Model selection and estimation in regression with grouped variables” — [paper PDF](https://www.columbia.edu/~my2550/papers/glasso.final.pdf)
+
+2. Tibshirani (1996), “Regression shrinkage and selection via the LASSO” — [paper PDF](https://webdoc.agsci.colostate.edu/koontz/arec-econ535/papers/Tibshirani%20%28JRSS-B%201996%29.pdf)
+"""
 
 # ===== Layout =====
 app.layout = dbc.Container(
@@ -373,52 +379,46 @@ app.layout = dbc.Container(
         # Lasso
         dbc.Card(
             dbc.CardBody(
-                dcc.Markdown(
-                    STARTING_POINT,
-                    mathjax=True,
-                    style={"color": "#ffffff"},
-                )
+                [
+                    dcc.Markdown(
+                        STARTING_POINT,
+                        mathjax=True,
+                        style={"color": "#ffffff"},
+                    ),
+                    dcc.Graph(id="simulation-graph", figure=coef_path_figure),
+                    dcc.Markdown(
+                        DATASET_SUMMARY,
+                        style={"color": "#ffffff"},
+                    )
+                ],
+                style={
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "16px",
+                },
             ),
-            className="mb-4 shadow-sm border-0",
-            style={"backgroundColor": "#2a303a"},
-        ),
-
-        # Grouped Lasso Plot
-        dbc.Card(
-            dbc.CardBody(dcc.Graph(id="simulation-graph", figure=coef_path_figure)),
             className="shadow-sm border-0 mb-4",
             style={"backgroundColor": "#2a303a"},
         ),
 
-        # Dataset summary
+        # Ridge
         dbc.Card(
             dbc.CardBody(
-                dcc.Markdown(
-                    DATASET_SUMMARY,
-                    style={"color": "#ffffff"},
-                )
+                [
+                    dcc.Markdown(
+                        RIDGE_DETOUR,
+                        mathjax=True,
+                        dangerously_allow_html=True,
+                        style={"color": "#ffffff"},
+                    ),
+                    dcc.Graph(id="ridge-graph", figure=ridge_fig)
+                ],
+                style={
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "16px",
+                },
             ),
-            className="mb-4 shadow-sm border-0",
-            style={"backgroundColor": "#2a303a"},
-        ),
-
-        # Ridge Text
-        dbc.Card(
-            dbc.CardBody(
-                dcc.Markdown(
-                    RIDGE_DETOUR,
-                    mathjax=True,
-                    dangerously_allow_html=True,
-                    style={"color": "#ffffff"},
-                )
-            ),
-            className="mb-4 shadow-sm border-0",
-            style={"backgroundColor": "#2a303a"},
-        ),
-
-        # Ridge Plot
-        dbc.Card(
-            dbc.CardBody(dcc.Graph(id="ridge-graph", figure=ridge_fig)),
             className="shadow-sm border-0 mb-4",
             style={"backgroundColor": "#2a303a"},
         ),
@@ -426,41 +426,43 @@ app.layout = dbc.Container(
         # Elastic
         dbc.Card(
             dbc.CardBody(
-                dcc.Markdown(
-                    ELASTIC_START,
-                    mathjax=True,
-                    dangerously_allow_html=True,
-                    style={"color": "#ffffff"},
-                )
+                [
+                    dcc.Markdown(
+                        ELASTIC_START,
+                        mathjax=True,
+                        dangerously_allow_html=True,
+                        style={"color": "#ffffff"},
+                    ),
+                    dcc.Graph(id="elastic-graph", figure=elastic_fig)
+                ],
+                style={
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "16px",
+                },
             ),
-            className="mb-4 shadow-sm border-0",
-            style={"backgroundColor": "#2a303a"},
-        ),
-
-        # Elastic plot
-        dbc.Card(
-            dbc.CardBody(dcc.Graph(id="elastic-graph", figure=elastic_fig)),
             className="shadow-sm border-0 mb-4",
             style={"backgroundColor": "#2a303a"},
         ),
 
-        # Fused text
+        # Fused
         dbc.Card(
             dbc.CardBody(
-                dcc.Markdown(
-                    FUSED_START,
-                    mathjax=True,
-                    dangerously_allow_html=True,
-                    style={"color": "#ffffff"},
-                )
+                [
+                    dcc.Markdown(
+                        FUSED_START,
+                        mathjax=True,
+                        dangerously_allow_html=True,
+                        style={"color": "#ffffff"},
+                    ),
+                    dcc.Graph(id="fused-graph", figure=fused_fig)
+                ],
+                style={
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "gap": "16px",
+                },
             ),
-            className="mb-4 shadow-sm border-0",
-            style={"backgroundColor": "#2a303a"},
-        ),
-
-        #Fused plot
-        dbc.Card(
-            dbc.CardBody(dcc.Graph(id="fused-graph", figure=fused_fig)),
             className="mb-4 shadow-sm border-0",
             style={"backgroundColor": "#2a303a"},
         ),
@@ -470,6 +472,20 @@ app.layout = dbc.Container(
             dbc.CardBody(
                 dcc.Markdown(
                     SUMMARY,
+                    mathjax=True,
+                    dangerously_allow_html=True,
+                    style={"color": "#ffffff"},
+                )
+            ),
+            className="mb-4 shadow-sm border-0",
+            style={"backgroundColor": "#2a303a"},
+        ),
+
+        # References
+        dbc.Card(
+            dbc.CardBody(
+                dcc.Markdown(
+                    REFERENCES,
                     mathjax=True,
                     dangerously_allow_html=True,
                     style={"color": "#ffffff"},
