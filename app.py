@@ -91,7 +91,7 @@ fused_fig = components.build_fused_vs_lasso_figure(
 
 
 # ===== Markdown sections =====
-INTRO_MARKDOWN_1 = r"""
+INTRO_MARKDOWN = r"""
 # Why Regularization Matters
 
 When we build models with lots of features not all of them truly help, some add noise, others overlap with information we already have. If we include everything the model can start memorizing the training data instead of learning real patterns, which makes it perform poorly on new data.
@@ -109,8 +109,9 @@ Classic **LASSO** applies a penalty that forces some regression coefficients to 
 **Grouped LASSO** fixes this. It's a type of regularized regression that either keeps or removes entire groups of related variables at once and improves interpretability.
 
 Let's see how this works from the beginning.
+"""
 
-
+STARTING_POINT = r"""
 ## Starting Point: Basic Linear Regression
 
 For the above example let us create the regression equation:
@@ -189,7 +190,7 @@ $$
 
 """
 
-INTRO_MARKDOWN_2 = r"""
+RIDGE_DETOUR = r"""
 ## A Quick Detour: Understanding Ridge Regression
 
 Ridge Regression (L2 Regularization) also punishes large coefficients but instead of using absolute values like LASSO did, it squares them:
@@ -203,7 +204,9 @@ $$
 - Instead, what it does is shrink them toward smaller values and spread influence across all predictors.
 
 So, for our customer behavior model, if both Age and Income are important but somewhat correlated, Ridge will keep both but make their effects smaller.
+"""
 
+ELASTIC_START = r"""
 This makes Ridge useful when:
 - There are many correlated features.  
 - Stable predictions are preferred over feature selection.
@@ -247,7 +250,9 @@ What this means is that when two predictors like Age and Income share the same i
 
 It is widely used in genomics, finance, and text analysis where predictors often overlap.
 ---
+"""
 
+FUSED_START = r"""
 ## The Need for Fused LASSO
 
 We saw how LASSO and Elastic Net can handle redundant or correlated predictors by shrinking or dropping them.
@@ -292,9 +297,9 @@ For our Age example:
 Breaking down the formula:
 - λ₁ -> removes features that don’t add much value to the model.
 - λ₂ -> keeps neighboring coefficients close together when their effects are similar. This makes the changes between them smoother.
+"""
 
-
-
+SUMMARY = r"""
 ### Summary of All Four Methods
 
 Each regularization method builds on the previous one:
@@ -352,10 +357,11 @@ DATASET_SUMMARY = r"""
 # ===== Layout =====
 app.layout = dbc.Container(
     children=[
+        # Intro
         dbc.Card(
             dbc.CardBody(
                 dcc.Markdown(
-                    INTRO_MARKDOWN_1,
+                    INTRO_MARKDOWN,
                     mathjax=True,
                     style={"color": "#ffffff"},
                 )
@@ -364,12 +370,27 @@ app.layout = dbc.Container(
             style={"backgroundColor": "#2a303a"},
         ),
 
+        # Lasso
+        dbc.Card(
+            dbc.CardBody(
+                dcc.Markdown(
+                    STARTING_POINT,
+                    mathjax=True,
+                    style={"color": "#ffffff"},
+                )
+            ),
+            className="mb-4 shadow-sm border-0",
+            style={"backgroundColor": "#2a303a"},
+        ),
+
+        # Grouped Lasso Plot
         dbc.Card(
             dbc.CardBody(dcc.Graph(id="simulation-graph", figure=coef_path_figure)),
             className="shadow-sm border-0 mb-4",
             style={"backgroundColor": "#2a303a"},
         ),
 
+        # Dataset summary
         dbc.Card(
             dbc.CardBody(
                 dcc.Markdown(
@@ -380,16 +401,12 @@ app.layout = dbc.Container(
             className="mb-4 shadow-sm border-0",
             style={"backgroundColor": "#2a303a"},
         ),
-        dbc.Card(
-            dbc.CardBody(dcc.Graph(id="ridge-graph", figure=ridge_fig)),
-            className="shadow-sm border-0 mb-4",
-            style={"backgroundColor": "#2a303a"},
-        ),
 
+        # Ridge Text
         dbc.Card(
             dbc.CardBody(
                 dcc.Markdown(
-                    INTRO_MARKDOWN_2,
+                    RIDGE_DETOUR,
                     mathjax=True,
                     dangerously_allow_html=True,
                     style={"color": "#ffffff"},
@@ -399,17 +416,69 @@ app.layout = dbc.Container(
             style={"backgroundColor": "#2a303a"},
         ),
 
+        # Ridge Plot
+        dbc.Card(
+            dbc.CardBody(dcc.Graph(id="ridge-graph", figure=ridge_fig)),
+            className="shadow-sm border-0 mb-4",
+            style={"backgroundColor": "#2a303a"},
+        ),
+
+        # Elastic
+        dbc.Card(
+            dbc.CardBody(
+                dcc.Markdown(
+                    ELASTIC_START,
+                    mathjax=True,
+                    dangerously_allow_html=True,
+                    style={"color": "#ffffff"},
+                )
+            ),
+            className="mb-4 shadow-sm border-0",
+            style={"backgroundColor": "#2a303a"},
+        ),
+
+        # Elastic plot
         dbc.Card(
             dbc.CardBody(dcc.Graph(id="elastic-graph", figure=elastic_fig)),
             className="shadow-sm border-0 mb-4",
             style={"backgroundColor": "#2a303a"},
         ),
 
+        # Fused text
+        dbc.Card(
+            dbc.CardBody(
+                dcc.Markdown(
+                    FUSED_START,
+                    mathjax=True,
+                    dangerously_allow_html=True,
+                    style={"color": "#ffffff"},
+                )
+            ),
+            className="mb-4 shadow-sm border-0",
+            style={"backgroundColor": "#2a303a"},
+        ),
+
+        #Fused plot
         dbc.Card(
             dbc.CardBody(dcc.Graph(id="fused-graph", figure=fused_fig)),
+            className="mb-4 shadow-sm border-0",
+            style={"backgroundColor": "#2a303a"},
+        ),
+
+        # Summary
+        dbc.Card(
+            dbc.CardBody(
+                dcc.Markdown(
+                    SUMMARY,
+                    mathjax=True,
+                    dangerously_allow_html=True,
+                    style={"color": "#ffffff"},
+                )
+            ),
             className="shadow-sm border-0",
             style={"backgroundColor": "#2a303a"},
         ),
+
     ],
     style={
         "maxWidth": "960px",
