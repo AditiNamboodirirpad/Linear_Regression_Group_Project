@@ -53,6 +53,12 @@ for lam in lambda_values:
     fused_coefs.append(coef)
 fused_coefs = np.asarray(fused_coefs)
 
+ridge_lambda_values, ridge_coefs = src.compute_ridge_path(
+    default_simulation.features,
+    default_simulation.target,
+    lambda_values,
+)
+
 
 # ===== Build figures =====
 coef_path_figure = components.build_coef_path_figure(
@@ -61,6 +67,12 @@ coef_path_figure = components.build_coef_path_figure(
     grouped_coefs,
     default_simulation.feature_names,
     default_simulation.groups,
+)
+ridge_fig = components.build_ridge_vs_lasso_figure(
+    ridge_lambda_values,
+    lasso_coefs,
+    ridge_coefs,
+    default_simulation.feature_names,
 )
 
 elastic_fig = components.build_elastic_vs_lasso_figure(
@@ -366,6 +378,11 @@ app.layout = dbc.Container(
                 )
             ),
             className="mb-4 shadow-sm border-0",
+            style={"backgroundColor": "#2a303a"},
+        ),
+        dbc.Card(
+            dbc.CardBody(dcc.Graph(id="ridge-graph", figure=ridge_fig)),
+            className="shadow-sm border-0 mb-4",
             style={"backgroundColor": "#2a303a"},
         ),
 
