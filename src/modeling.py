@@ -112,29 +112,14 @@ def compute_lasso_path(
     return lambda_array, np.asarray(coefs)
 
 
-def compute_ridge_path(
-    features: np.ndarray,
-    target: np.ndarray,
-    lambda_values: Iterable[float] | None = None,
-    *,
-    max_iter: int = 10_000,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Fit Ridge regression across a grid of alphas and return coefficients."""
-
-    if lambda_values is None:
-        lambda_values = np.logspace(-3, 1, 50)
-    lambda_array = np.asarray(list(lambda_values))
-
-    scaler = StandardScaler()
-    X_scaled = scaler.fit_transform(features)
-
-    coefs = []
-    for lam in lambda_array:
-        model = Ridge(alpha=lam, max_iter=max_iter)
-        model.fit(X_scaled, target)
-        coefs.append(model.coef_)
-
-    return lambda_array, np.asarray(coefs)
+def compute_ridge_path(X, y, lambda_values):
+    ridge_coefs = []
+    for lam in lambda_values:
+        model = Ridge(alpha=lam)
+        model.fit(X, y)
+        ridge_coefs.append(model.coef_)
+    ridge_coefs = np.array(ridge_coefs)
+    return np.array(lambda_values), ridge_coefs
 
 
 def apply_grouped_shrinkage(

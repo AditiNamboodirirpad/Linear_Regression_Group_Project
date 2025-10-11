@@ -81,44 +81,39 @@ def build_ridge_vs_lasso_figure(
 
 
 def _apply_slider(fig: go.Figure, lambda_values: np.ndarray) -> None:
+    """Attach working lambda slider to Ridge vs LASSO figure (Dash-safe)."""
     steps = []
-    for idx, lam in enumerate(lambda_values):
-        step = dict(
-            method="update",
-            args=[{"visible": [False] * len(fig.data)}, {"title": f"λ = {lam:.4f}"}],
-            label=f"step {idx}",
-            value=idx,
-        )
-        step["args"][0]["visible"][idx * 2] = True
-        step["args"][0]["visible"][idx * 2 + 1] = True
-        steps.append(step)
+    n_traces = len(fig.data)
+    n_lambdas = len(lambda_values)
+
+    # Each lambda controls two bars (LASSO + Ridge)
+    for i, lam in enumerate(lambda_values):
+        visible = [False] * n_traces
+        if i * 2 < n_traces:
+            visible[i * 2] = True
+        if i * 2 + 1 < n_traces:
+            visible[i * 2 + 1] = True
+
+        steps.append({
+            "method": "update",
+            "args": [{"visible": visible},
+                     {"title": {"text": f"λ = {lam:.4f}"}}],
+            "label": f"step {i}"
+        })
 
     fig.update_layout(
-        sliders=[
-            dict(
-                active=len(lambda_values) // 2,
-                yanchor="top",
-                y=-0.28,
-                xanchor="left",
-                currentvalue=dict(prefix="Lambda (λ): ", visible=True, xanchor="center"),
-                pad=dict(b=10, t=80),
-                len=0.9,
-                x=0.05,
-                steps=steps,
-                activebgcolor=PRIMARY_COLOR,
-                font=dict(color="#d8dee9"),
-            )
-        ]
+        sliders=[{
+            "active": n_lambdas // 2,
+            "steps": steps,
+            "currentvalue": {
+                "prefix": "Lambda (λ): ",
+                "font": {"color": "#d8dee9", "size": 14},
+            },
+            "pad": {"b": 10, "t": 80},
+            "len": 0.9,
+            "x": 0.05,
+            "y": -0.25,
+        }],
+        transition={"duration": 0},        # keeps slider interactive in Dash
+        uirevision=True                    # prevents Dash from freezing figure state
     )
-
-
-if __name__ == "__main__":
-    mock_lambdas = np.logspace(-3, 0, 5)
-    mock_lasso = np.random.randn(5, 4)
-    mock_ridge = np.random.randn(5, 4) * 0.7
-    build_ridge_vs_lasso_figure(
-        mock_lambdas,
-        mock_lasso,
-        mock_ridge,
-        ["Feature 1", "Feature 2", "Feature 3", "Feature 4"],
-    ).show()
